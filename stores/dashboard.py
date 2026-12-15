@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count
+from django.db import transaction
+from django.db.models import Sum, Count, F
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.text import slugify
 
@@ -205,14 +206,38 @@ def order_status(request, order_id):
         messages.error(request, "You do not have permission to update orders.")
         return redirect("dashboard:orders")
 
-    order = get_object_or_404(Order, store=store, pk=order_id)
+    order = get_object_or_404(
+        Order.objects.prefetch_related("items"),
+        store=store,
+        pk=order_id,
+    )
     status = request.POST.get("status")
-    if status in dict(Order.STATUS_CHOICES):
+    if status not in dict(Order.STATUS_CHOICES):
+        messages.error(request, "Invalid order status.")
+    elif order.status == Order.CANCELLED and status != Order.CANCELLED:
+        messages.error(request, "A cancelled order cannot be reopened.")
+    elif status == Order.CANCELLED and order.status != Order.CANCELLED:
+        with transaction.atomic():
+            locked_order = Order.objects.select_for_update().get(
+                pk=order.pk, store=store
+            )
+            if locked_order.status != Order.CANCELLED:
+                for item in locked_order.items.select_related("variant").all():
+                    if item.variant_id:
+                        ProductVariant.objects.filter(pk=item.variant_id).update(
+                            stock_quantity=F("stock_quantity") + item.quantity
+                        )
+                    elif not item.variant_label:
+                        Product.objects.filter(pk=item.product_id).update(
+                            stock_quantity=F("stock_quantity") + item.quantity
+                        )
+                locked_order.status = Order.CANCELLED
+                locked_order.save(update_fields=["status"])
+        messages.success(request, "Order cancelled and available stock restored.")
+    else:
         order.status = status
         order.save(update_fields=["status"])
         messages.success(request, "Order status updated.")
-    else:
-        messages.error(request, "Invalid order status.")
     return redirect("dashboard:orders")
 
 
