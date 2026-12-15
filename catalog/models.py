@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from stores.models import Store
 
@@ -64,6 +66,11 @@ class ProductVariant(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["product", "sku"], name="unique_sku_per_product")
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.sku:
+            self.sku = f"VAR-{self.product_id}-{uuid.uuid4().hex[:8].upper()}"
+        super().save(*args, **kwargs)
 
     @property
     def effective_price(self):
