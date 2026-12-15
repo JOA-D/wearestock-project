@@ -295,7 +295,7 @@ def checkout(request, store_slug):
         total = current_subtotal - discount + shipping
         order = Order.objects.create(
             store=store, customer=customer, coupon=coupon,
-            order_number=uuid.uuid4().hex[:12].upper(),
+            order_number=uuid.uuid4().hex[:20].upper(),
             payment_method="cash_on_delivery",
             subtotal=current_subtotal, discount_amount=discount,
             shipping_fee=shipping, total=total, notes=notes,
