@@ -279,10 +279,16 @@ def checkout(request, store_slug):
             },
         )
         if not created:
+            if customer.user_id and (
+                not request.user.is_authenticated or customer.user_id != request.user.pk
+            ):
+                messages.error(
+                    request,
+                    "This phone number is linked to another customer account. Sign in to that account to continue.",
+                )
+                return redirect("storefront:checkout", store_slug=store.slug)
             customer.full_name, customer.address = name, address
             customer.email, customer.city = email, city
-            if request.user.is_authenticated and customer.user_id is None:
-                customer.user = request.user
             customer.save()
 
         shipping = store.shipping_fee
