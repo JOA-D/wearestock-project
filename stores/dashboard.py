@@ -44,6 +44,24 @@ class ProductForm(forms.ModelForm):
         return cleaned
 
 
+
+def _attach_product_images(request, product):
+    image_field = forms.ImageField()
+    uploads = request.FILES.getlist("images")
+    if len(uploads) > 10:
+        messages.error(request, "Upload no more than 10 images at a time.")
+    for upload in uploads[:10]:
+        if upload.size > 5 * 1024 * 1024:
+            messages.error(request, f"{upload.name} exceeds the 5 MB image limit.")
+            continue
+        try:
+            image_field.clean(upload)
+        except forms.ValidationError:
+            messages.error(request, f"{upload.name} is not a valid image.")
+            continue
+        ProductImage.objects.create(product=product, image=upload)
+
+
 def user_stores(user):
     return Store.objects.filter(
         memberships__user=user,
@@ -150,8 +168,7 @@ def product_create(request):
                 slug, number = f"{base}-{number}", number + 1
             product.slug = slug
             product.save()
-            for image in request.FILES.getlist("images")[:10]:
-                ProductImage.objects.create(product=product, image=image)
+            _attach_product_images(request, product)
             messages.success(request, "Product created.")
             return redirect("dashboard:products")
     else:
@@ -260,8 +277,7 @@ def product_edit(request, product_id):
         form.fields["category"].queryset = store.categories.all()
         if form.is_valid():
             form.save()
-            for image in request.FILES.getlist("images")[:10]:
-                ProductImage.objects.create(product=product, image=image)
+            _attach_product_images(request, product)
             messages.success(request, "Product updated.")
             return redirect("dashboard:products")
     else:
