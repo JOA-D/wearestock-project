@@ -118,7 +118,7 @@ def cart_add(request, store_slug):
     )
     variant_id = request.POST.get("variant_id", "").strip()
     variant = None
-    if product.variants.filter(is_active=True).exists():
+    if product.variants.exists():
         if not variant_id:
             messages.error(request, "Choose a size or color option first.")
             return redirect("storefront:product", store_slug=store.slug, product_slug=product.slug)
