@@ -290,16 +290,21 @@ html[dir=rtl] .navbar .navbar-toggler{margin-inline-start:auto}
    if(!originalText.has(node))originalText.set(node,node.nodeValue);
    const original=originalText.get(node),trimmed=original.trim();
    if(!trimmed)continue;
-   const translated=dictionary[trimmed];
+   let translated=dictionary[trimmed];
+   if(ar&&!translated){
+    if(trimmed.startsWith("Not enough stock for "))translated="المخزون غير كافٍ للمنتج: "+trimmed.slice("Not enough stock for ".length);
+    else if(trimmed.endsWith(" exceeds the 5 MB image limit."))translated=trimmed.replace(/ exceeds the 5 MB image limit\.$/," يتجاوز الحد الأقصى لحجم الصورة وهو 5 ميجابايت.");
+    else if(trimmed.endsWith(" is not a valid image."))translated=trimmed.replace(/ is not a valid image\.$/," ليس ملف صورة صالحاً.");
+   }
    node.nodeValue=ar&&translated?original.replace(trimmed,translated):original;
   }
-  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
-   ["placeholder","aria-label","title"].forEach(attr=>{
+  document.querySelectorAll("[placeholder],[aria-label],[title],[data-confirm],[alt]").forEach(el=>{
+   ["placeholder","aria-label","title","data-confirm","alt"].forEach(attr=>{
     if(!originalAttrs.has(el))originalAttrs.set(el,{});
     const values=originalAttrs.get(el);
     if(!(attr in values))values[attr]=el.getAttribute(attr);
     const original=values[attr];
-    if(original!==null)el.setAttribute(attr,ar?(attrMap[original]||original):original);
+    if(original!==null)el.setAttribute(attr,ar?(attrMap[original]||dictionary[original]||original):original);
    });
   });
   const toggle=document.querySelector("[data-language-switch]");if(toggle){toggle.textContent=ar?"English":"العربية";toggle.setAttribute("aria-label",ar?"Switch to English":"التبديل إلى الإنجليزية");}
