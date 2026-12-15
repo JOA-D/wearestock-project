@@ -331,3 +331,60 @@ class OrderCancellationInventoryTests(TestCase):
         self.assertRedirects(response, reverse("dashboard:orders"))
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, Order.CANCELLED)
+
+
+class ProductArchiveTests(TestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user(
+            username="archive-manager", email="archive@example.com",
+            password="test-password-123",
+        )
+        self.staff = User.objects.create_user(
+            username="archive-staff", email="archive-staff@example.com",
+            password="test-password-123",
+        )
+        self.store = Store.objects.create(name="Archive Store", slug="archive-store")
+        Membership.objects.create(store=self.store, user=self.manager, role=Membership.MANAGER)
+        Membership.objects.create(store=self.store, user=self.staff, role=Membership.STAFF)
+        self.product = Product.objects.create(
+            store=self.store, name="Order-linked item", slug="order-linked-item",
+            base_price="15.00", stock_quantity=4,
+        )
+        self.customer = Customer.objects.create(
+            store=self.store, full_name="Archive Buyer", phone="0591234000",
+            address="Gaza",
+        )
+        self.order = Order.objects.create(
+            store=self.store, customer=self.customer, order_number="ARCHIVEORDER01",
+        )
+        self.order_item = OrderItem.objects.create(
+            order=self.order, product=self.product, product_name=self.product.name,
+            unit_price="15.00", quantity=1, line_total="15.00",
+        )
+
+    def test_manager_can_archive_without_breaking_order_history(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            reverse("dashboard:product_delete", args=[self.product.pk])
+        )
+        self.assertRedirects(response, reverse("dashboard:products"))
+        self.product.refresh_from_db()
+        self.order_item.refresh_from_db()
+        self.assertFalse(self.product.is_active)
+        self.assertEqual(self.order_item.product_id, self.product.pk)
+        self.assertTrue(Product.objects.filter(pk=self.product.pk).exists())
+
+    def test_archiving_requires_post(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(
+            reverse("dashboard:product_delete", args=[self.product.pk])
+        )
+        self.assertRedirects(response, reverse("dashboard:products"))
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.is_active)
+
+    def test_staff_cannot_archive_products(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("dashboard:product_delete", args=[self.product.pk]))
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.is_active)
