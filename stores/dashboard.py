@@ -1,19 +1,20 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Sum, Count, F
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.text import slugify
 
-from catalog.models import Product
-from orders.models import Order
+from catalog.models import Category, Product, ProductImage, ProductVariant
+from orders.models import Coupon, Customer, Order, OrderItem
 from .models import Store, Membership
 
 
 class StoreForm(forms.ModelForm):
     class Meta:
         model = Store
-        fields = ["name", "description", "contact_phone", "contact_email", "currency"]
+        fields = ["name", "description", "contact_phone", "contact_email", "currency", "shipping_fee", "address", "logo"]
 
 
 class ProductForm(forms.ModelForm):
@@ -47,7 +48,7 @@ def has_store_role(user, store, roles):
 @login_required
 def create_store(request):
     if request.method == "POST":
-        form = StoreForm(request.POST)
+        form = StoreForm(request.POST, request.FILES)
         if form.is_valid():
             store = form.save(commit=False)
             base = slugify(store.name) or "store"
@@ -113,7 +114,7 @@ def product_create(request):
         return redirect("dashboard:products")
 
     if request.method == "POST":
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, request.FILES)
         form.fields["category"].queryset = store.categories.all()
         if form.is_valid():
             product = form.save(commit=False)
@@ -124,6 +125,8 @@ def product_create(request):
                 slug, number = f"{base}-{number}", number + 1
             product.slug = slug
             product.save()
+            for image in request.FILES.getlist("images")[:10]:
+                ProductImage.objects.create(product=product, image=image)
             messages.success(request, "Product created.")
             return redirect("dashboard:products")
     else:
@@ -169,3 +172,232 @@ def order_status(request, order_id):
     else:
         messages.error(request, "Invalid order status.")
     return redirect("dashboard:orders")
+
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ["name", "parent"]
+
+
+class VariantForm(forms.ModelForm):
+    class Meta:
+        model = ProductVariant
+        fields = ["sku", "color", "size", "price", "stock_quantity", "is_active"]
+
+
+class CouponForm(forms.ModelForm):
+    class Meta:
+        model = Coupon
+        fields = ["code", "discount_type", "value", "active", "starts_at", "ends_at", "max_uses"]
+
+
+def _manager_store(request):
+    store = current_store(request.user)
+    if store and has_store_role(
+        request.user, store, [Membership.OWNER, Membership.MANAGER]
+    ):
+        return store
+    return None
+
+
+@login_required
+def product_edit(request, product_id):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "You do not have permission to manage products.")
+        return redirect("dashboard:home")
+    product = get_object_or_404(Product, store=store, pk=product_id)
+    if request.method == "POST":
+        form = ProductForm(request.POST, request.FILES, instance=product)
+        form.fields["category"].queryset = store.categories.all()
+        if form.is_valid():
+            form.save()
+            for image in request.FILES.getlist("images")[:10]:
+                ProductImage.objects.create(product=product, image=image)
+            messages.success(request, "Product updated.")
+            return redirect("dashboard:products")
+    else:
+        form = ProductForm(instance=product)
+        form.fields["category"].queryset = store.categories.all()
+    return render(request, "dashboard/product_form.html", {
+        "form": form, "store": store, "product": product,
+    })
+
+
+@login_required
+def product_image_delete(request, product_id, image_id):
+    store = _manager_store(request)
+    if not store or request.method != "POST":
+        return redirect("dashboard:products")
+    image = get_object_or_404(
+        ProductImage, pk=image_id, product__pk=product_id, product__store=store
+    )
+    image.image.delete(save=False)
+    image.delete()
+    messages.success(request, "Product image deleted.")
+    return redirect("dashboard:product_edit", product_id=product_id)
+
+
+@login_required
+def variants(request, product_id):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "You do not have permission to manage inventory.")
+        return redirect("dashboard:home")
+    product = get_object_or_404(Product, pk=product_id, store=store)
+    if request.method == "POST":
+        form = VariantForm(request.POST)
+        if form.is_valid():
+            variant = form.save(commit=False)
+            variant.product = product
+            variant.save()
+            messages.success(request, "Product option and stock saved.")
+            return redirect("dashboard:variants", product_id=product.pk)
+    else:
+        form = VariantForm()
+    return render(request, "dashboard/variants.html", {
+        "store": store, "product": product, "form": form,
+        "variants": product.variants.all(),
+    })
+
+
+@login_required
+def variant_delete(request, product_id, variant_id):
+    store = _manager_store(request)
+    if not store or request.method != "POST":
+        return redirect("dashboard:products")
+    variant = get_object_or_404(
+        ProductVariant, pk=variant_id, product__pk=product_id, product__store=store
+    )
+    variant.delete()
+    messages.success(request, "Product option deleted.")
+    return redirect("dashboard:variants", product_id=product_id)
+
+
+@login_required
+def categories(request):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "You do not have permission to manage categories.")
+        return redirect("dashboard:home")
+    if request.method == "POST":
+        form = CategoryForm(request.POST)
+        form.fields["parent"].queryset = store.categories.all()
+        if form.is_valid():
+            category = form.save(commit=False)
+            category.store = store
+            base = slugify(category.name) or "category"
+            slug, number = base, 2
+            while Category.objects.filter(store=store, slug=slug).exclude(pk=category.pk).exists():
+                slug, number = f"{base}-{number}", number + 1
+            category.slug = slug
+            category.save()
+            messages.success(request, "Category saved.")
+            return redirect("dashboard:categories")
+    else:
+        form = CategoryForm()
+        form.fields["parent"].queryset = store.categories.all()
+    return render(request, "dashboard/categories.html", {
+        "store": store, "categories": store.categories.all(), "form": form,
+    })
+
+
+@login_required
+def category_delete(request, category_id):
+    store = _manager_store(request)
+    if not store or request.method != "POST":
+        return redirect("dashboard:categories")
+    category = get_object_or_404(Category, pk=category_id, store=store)
+    category.delete()
+    messages.success(request, "Category deleted. Products remain available without a category.")
+    return redirect("dashboard:categories")
+
+
+@login_required
+def store_settings(request):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "Only store owners and managers can change settings.")
+        return redirect("dashboard:home")
+    if request.method == "POST":
+        form = StoreForm(request.POST, request.FILES, instance=store)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Store settings updated.")
+            return redirect("dashboard:settings")
+    else:
+        form = StoreForm(instance=store)
+    return render(request, "dashboard/store_form.html", {
+        "form": form, "store": store, "editing": True,
+    })
+
+
+@login_required
+def coupons(request):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "You do not have permission to manage discounts.")
+        return redirect("dashboard:home")
+    if request.method == "POST":
+        form = CouponForm(request.POST)
+        if form.is_valid():
+            coupon = form.save(commit=False)
+            coupon.store = store
+            coupon.code = coupon.code.strip().upper()
+            coupon.save()
+            messages.success(request, "Discount code saved.")
+            return redirect("dashboard:coupons")
+    else:
+        form = CouponForm()
+    return render(request, "dashboard/coupons.html", {
+        "store": store, "coupons": store.coupons.all(), "form": form,
+    })
+
+
+@login_required
+def coupon_delete(request, coupon_id):
+    store = _manager_store(request)
+    if not store or request.method != "POST":
+        return redirect("dashboard:coupons")
+    coupon = get_object_or_404(Coupon, pk=coupon_id, store=store)
+    coupon.delete()
+    messages.success(request, "Discount code deleted.")
+    return redirect("dashboard:coupons")
+
+
+@login_required
+def customers(request):
+    store = current_store(request.user)
+    if not store:
+        return redirect("dashboard:create_store")
+    return render(request, "dashboard/customers.html", {
+        "store": store,
+        "customers": store.customers.annotate(order_count=Count("orders")).order_by("-created_at"),
+    })
+
+
+@login_required
+def reports(request):
+    store = current_store(request.user)
+    if not store:
+        return redirect("dashboard:create_store")
+    orders = store.orders.all()
+    summary = {
+        "orders": orders.count(),
+        "pending": orders.filter(status=Order.PENDING).count(),
+        "delivered": orders.filter(status=Order.DELIVERED).count(),
+        "cancelled": orders.filter(status=Order.CANCELLED).count(),
+        "revenue": orders.filter(status=Order.DELIVERED).aggregate(total=Sum("total"))["total"] or 0,
+        "products": store.products.count(),
+        "customers": store.customers.count(),
+    }
+    best_sellers = OrderItem.objects.filter(
+        order__store=store, order__status=Order.DELIVERED
+    ).values("product_name").annotate(
+        quantity_sold=Sum("quantity"), revenue=Sum("line_total")
+    ).order_by("-quantity_sold")[:10]
+    return render(request, "dashboard/reports.html", {
+        "store": store, "summary": summary, "best_sellers": best_sellers,
+    })
