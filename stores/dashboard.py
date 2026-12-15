@@ -29,7 +29,7 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = [
-            "category", "name", "description", "base_price",
+            "category", "name", "description", "base_price", "stock_quantity",
             "compare_at_price", "is_active", "is_featured",
         ]
 
