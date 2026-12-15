@@ -5,6 +5,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", dashboard.home, name="home"),
     path("store/new/", dashboard.create_store, name="create_store"),
+    path("store/<int:store_id>/switch/", dashboard.switch_store, name="switch_store"),
     path("settings/", dashboard.store_settings, name="settings"),
     path("products/", dashboard.products, name="products"),
     path("products/new/", dashboard.product_create, name="product_create"),
