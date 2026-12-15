@@ -12,6 +12,7 @@ urlpatterns = [
     path("products/<int:product_id>/edit/", dashboard.product_edit, name="product_edit"),
     path("products/<int:product_id>/images/<int:image_id>/delete/", dashboard.product_image_delete, name="product_image_delete"),
     path("products/<int:product_id>/variants/", dashboard.variants, name="variants"),
+    path("products/<int:product_id>/variants/<int:variant_id>/edit/", dashboard.variant_edit, name="variant_edit"),
     path("products/<int:product_id>/variants/<int:variant_id>/delete/", dashboard.variant_delete, name="variant_delete"),
     path("categories/", dashboard.categories, name="categories"),
     path("categories/<int:category_id>/delete/", dashboard.category_delete, name="category_delete"),
