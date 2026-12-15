@@ -13,7 +13,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ("order_number", "store", "customer", "status", "payment_method", "total", "created_at")
     list_filter = ("store", "status", "payment_method", "created_at")
     search_fields = ("order_number", "customer__full_name", "customer__phone")
-    readonly_fields = ("order_number", "subtotal", "discount_amount", "shipping_fee", "total", "created_at")
+    readonly_fields = ("order_number", "status", "subtotal", "discount_amount", "shipping_fee", "total", "created_at")
     inlines = [OrderItemInline]
 
 
