@@ -1,8 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count, F
-from django.utils import timezone
+from django.db.models import Sum, Count
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.text import slugify
 
@@ -14,7 +13,16 @@ from .models import Store, Membership
 class StoreForm(forms.ModelForm):
     class Meta:
         model = Store
-        fields = ["name", "description", "contact_phone", "contact_email", "currency", "shipping_fee", "address", "logo"]
+        fields = [
+            "name", "description", "contact_phone", "contact_email",
+            "currency", "shipping_fee", "address", "logo",
+        ]
+
+    def clean_shipping_fee(self):
+        value = self.cleaned_data["shipping_fee"]
+        if value < 0:
+            raise forms.ValidationError("Shipping fee cannot be negative.")
+        return value
 
 
 class ProductForm(forms.ModelForm):
@@ -24,6 +32,16 @@ class ProductForm(forms.ModelForm):
             "category", "name", "description", "base_price",
             "compare_at_price", "is_active", "is_featured",
         ]
+
+    def clean(self):
+        cleaned = super().clean()
+        price = cleaned.get("base_price")
+        compare = cleaned.get("compare_at_price")
+        if price is not None and price <= 0:
+            self.add_error("base_price", "Price must be greater than zero.")
+        if price is not None and compare is not None and compare <= price:
+            self.add_error("compare_at_price", "Compare-at price must exceed the selling price.")
+        return cleaned
 
 
 def user_stores(user):
@@ -182,15 +200,36 @@ class CategoryForm(forms.ModelForm):
 
 
 class VariantForm(forms.ModelForm):
+    sku = forms.CharField(max_length=80, required=True)
+
     class Meta:
         model = ProductVariant
         fields = ["sku", "color", "size", "price", "stock_quantity", "is_active"]
+
+    def clean_price(self):
+        value = self.cleaned_data.get("price")
+        if value is not None and value <= 0:
+            raise forms.ValidationError("Variant price must be greater than zero.")
+        return value
 
 
 class CouponForm(forms.ModelForm):
     class Meta:
         model = Coupon
         fields = ["code", "discount_type", "value", "active", "starts_at", "ends_at", "max_uses"]
+
+    def clean(self):
+        cleaned = super().clean()
+        value = cleaned.get("value")
+        discount_type = cleaned.get("discount_type")
+        if value is not None and value <= 0:
+            self.add_error("value", "Discount must be greater than zero.")
+        if discount_type == Coupon.PERCENTAGE and value is not None and value > 100:
+            self.add_error("value", "Percentage discounts cannot exceed 100%.")
+        starts_at, ends_at = cleaned.get("starts_at"), cleaned.get("ends_at")
+        if starts_at and ends_at and ends_at <= starts_at:
+            self.add_error("ends_at", "End date must be after the start date.")
+        return cleaned
 
 
 def _manager_store(request):
