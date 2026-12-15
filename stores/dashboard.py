@@ -51,8 +51,14 @@ def user_stores(user):
     ).distinct()
 
 
-def current_store(user):
-    return user_stores(user).first()
+def current_store(user, request=None):
+    stores = user_stores(user)
+    selected_id = request.session.get("active_store_id") if request else None
+    if selected_id:
+        selected = stores.filter(pk=selected_id).first()
+        if selected:
+            return selected
+    return stores.first()
 
 
 def has_store_role(user, store, roles):
@@ -80,6 +86,7 @@ def create_store(request):
                 user=request.user,
                 role=Membership.OWNER,
             )
+            request.session["active_store_id"] = store.pk
             messages.success(request, "Your store has been created.")
             return redirect("dashboard:home")
     else:
@@ -89,7 +96,7 @@ def create_store(request):
 
 @login_required
 def home(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     orders = Order.objects.filter(store=store)
@@ -110,7 +117,7 @@ def home(request):
 
 @login_required
 def products(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     return render(request, "dashboard/products.html", {
@@ -124,7 +131,7 @@ def products(request):
 
 @login_required
 def product_create(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     if not has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]):
@@ -158,7 +165,7 @@ def product_create(request):
 
 @login_required
 def orders(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     return render(request, "dashboard/orders.html", {
@@ -172,7 +179,7 @@ def orders(request):
 
 @login_required
 def order_status(request, order_id):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     if request.method != "POST":
@@ -233,7 +240,7 @@ class CouponForm(forms.ModelForm):
 
 
 def _manager_store(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if store and has_store_role(
         request.user, store, [Membership.OWNER, Membership.MANAGER]
     ):
@@ -408,7 +415,7 @@ def coupon_delete(request, coupon_id):
 
 @login_required
 def customers(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     return render(request, "dashboard/customers.html", {
@@ -419,7 +426,7 @@ def customers(request):
 
 @login_required
 def reports(request):
-    store = current_store(request.user)
+    store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
     orders = store.orders.all()
@@ -440,3 +447,15 @@ def reports(request):
     return render(request, "dashboard/reports.html", {
         "store": store, "summary": summary, "best_sellers": best_sellers,
     })
+
+
+
+@login_required
+def switch_store(request, store_id):
+    if request.method != "POST":
+        return redirect("dashboard:home")
+    store = get_object_or_404(
+        user_stores(request.user), pk=store_id, is_active=True
+    )
+    request.session["active_store_id"] = store.pk
+    return redirect("dashboard:home")
