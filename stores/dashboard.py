@@ -500,3 +500,25 @@ def switch_store(request, store_id):
     )
     request.session["active_store_id"] = store.pk
     return redirect("dashboard:home")
+
+
+@login_required
+def variant_edit(request, product_id, variant_id):
+    store = _manager_store(request)
+    if not store:
+        messages.error(request, "You do not have permission to manage inventory.")
+        return redirect("dashboard:home")
+    product = get_object_or_404(Product, pk=product_id, store=store)
+    variant = get_object_or_404(ProductVariant, pk=variant_id, product=product)
+    if request.method == "POST":
+        form = VariantForm(request.POST, instance=variant)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Product option and stock updated.")
+            return redirect("dashboard:variants", product_id=product.pk)
+    else:
+        form = VariantForm(instance=variant)
+    return render(request, "dashboard/variant_form.html", {
+        "store": store, "product": product, "form": form,
+        "variant": variant,
+    })
