@@ -130,6 +130,34 @@ html[dir=rtl] .dashboard-main .stat-card:after{inset:auto auto -30px -20px}
  .collection-toolbar form .form-control{min-width:0!important;flex:1}
 }
 
+
+/* Arabic typography, long labels and compact mobile tables */
+html[dir=rtl] .dashboard-main .table,
+html[dir=rtl] .collection-toolbar,
+html[dir=rtl] .auth-card,
+html[dir=rtl] .order-success-card{text-align:right}
+html[dir=rtl] .dashboard-main .table th,
+html[dir=rtl] .dashboard-main .table td{text-align:right}
+html[dir=rtl] .dashboard-main .table .text-md-end{text-align:left!important}
+html[dir=rtl] .dashboard-main .card form input[type=checkbox],
+html[dir=rtl] .dashboard-main .card form input[type=radio]{margin-inline:0 7px}
+html[dir=rtl] .dashboard-main .card form button,
+html[dir=rtl] .dashboard-main .card form .btn{letter-spacing:0}
+html[dir=rtl] .page-heading h1,
+html[dir=rtl] .stat-value{letter-spacing:0}
+html[dir=rtl] .product-description{line-height:2}
+html[dir=rtl] .navbar .navbar-toggler{margin-inline-start:auto}
+.table-responsive{-webkit-overflow-scrolling:touch}
+.dashboard-main .table td{overflow-wrap:anywhere}
+.dashboard-main .table td .d-flex{min-width:max-content}
+@media(max-width:575.98px){
+ .dashboard-main .table{min-width:650px}
+ .dashboard-main .table td .d-flex{min-width:0}
+ .dashboard-main .table td .d-flex.flex-wrap{min-width:0}
+ .product-purchase-panel .card{padding:1rem!important}
+ .auth-wrap{min-height:unset;padding:1rem 0}
+}
+
 </style>{% block extra_head %}{% endblock %}</head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid px-3 px-lg-4">
@@ -191,7 +219,67 @@ html[dir=rtl] .dashboard-main .stat-card:after{inset:auto auto -30px -20px}
   "There are no stores yet.":"لا توجد متاجر بعد."
  });
 
- const attrMap={"Search products...":"ابحث عن المنتجات...","Search the collection...":"ابحث في التشكيلة...","Quantity":"الكمية","Remove item":"إزالة المنتج","Toggle navigation":"فتح القائمة"};
+
+ Object.assign(dictionary,{
+  "Independent stores, one destination":"متاجر مستقلة، وجهة واحدة",
+  "Explore stores":"اكتشف المتاجر","items":"منتجات","Order status":"حالة الطلب",
+  "Product created.":"تم إنشاء المنتج.","Product updated.":"تم تحديث المنتج.",
+  "Product archived. Existing order history and stock records were preserved.":"تمت أرشفة المنتج مع الحفاظ على سجل الطلبات والمخزون.",
+  "Product restored and visible in your storefront.":"تمت استعادة المنتج وأصبح ظاهراً في متجرك.",
+  "Product image deleted.":"تم حذف صورة المنتج.","Product option and stock saved.":"تم حفظ خيار المنتج والمخزون.",
+  "Product option and stock updated.":"تم تحديث خيار المنتج والمخزون.","Product option deleted.":"تم حذف خيار المنتج.",
+  "Category saved.":"تم حفظ التصنيف.","Category deleted. Products remain available without a category.":"تم حذف التصنيف. ستبقى المنتجات متاحة دون تصنيف.",
+  "Discount code saved.":"تم حفظ كود الخصم.","Discount code deleted.":"تم حذف كود الخصم.",
+  "Store settings updated.":"تم تحديث إعدادات المتجر.","Your store has been created.":"تم إنشاء متجرك.",
+  "Order status updated.":"تم تحديث حالة الطلب.","Order cancelled and available stock restored.":"تم إلغاء الطلب وإعادة الكميات المتاحة إلى المخزون.",
+  "You do not have permission to manage products.":"ليس لديك صلاحية إدارة المنتجات.",
+  "You do not have permission to archive products.":"ليس لديك صلاحية أرشفة المنتجات.",
+  "You do not have permission to update orders.":"ليس لديك صلاحية تحديث الطلبات.",
+  "You do not have permission to manage inventory.":"ليس لديك صلاحية إدارة المخزون.",
+  "You do not have permission to manage categories.":"ليس لديك صلاحية إدارة التصنيفات.",
+  "You do not have permission to manage discounts.":"ليس لديك صلاحية إدارة الخصومات.",
+  "Only store owners and managers can change settings.":"يمكن لمالكي المتجر والمديرين فقط تغيير الإعدادات.",
+  "Invalid order status.":"حالة الطلب غير صالحة.",
+  "A cancelled order cannot be reopened.":"لا يمكن إعادة فتح طلب تم إلغاؤه.",
+  "Upload no more than 10 images at a time.":"لا يمكن رفع أكثر من 10 صور في المرة الواحدة.",
+  "exceeds the 5 MB image limit.":"يتجاوز الحد الأقصى لحجم الصورة وهو 5 ميجابايت.",
+  "is not a valid image.":"ليس ملف صورة صالحاً.",
+  "Shipping fee cannot be negative.":"لا يمكن أن تكون رسوم الشحن سالبة.",
+  "Price must be greater than zero.":"يجب أن يكون السعر أكبر من صفر.",
+  "Compare-at price must exceed the selling price.":"يجب أن يكون السعر قبل الخصم أعلى من سعر البيع.",
+  "Variant price must be greater than zero.":"يجب أن يكون سعر المتغير أكبر من صفر.",
+  "Discount must be greater than zero.":"يجب أن تكون قيمة الخصم أكبر من صفر.",
+  "Percentage discounts cannot exceed 100%.":"لا يمكن أن تتجاوز نسبة الخصم 100٪.",
+  "End date must be after the start date.":"يجب أن يكون تاريخ الانتهاء بعد تاريخ البداية.",
+  "No options added yet.":"لم تتم إضافة خيارات بعد.",
+  "This product has no selectable options.":"هذا المنتج لا يحتوي على خيارات قابلة للاختيار.",
+  "Choose a size or color option first.":"يرجى اختيار المقاس أو اللون أولاً.",
+  "Choose a quantity between 1 and 20.":"اختر كمية بين 1 و20.",
+  "The requested quantity is not available.":"الكمية المطلوبة غير متوفرة.",
+  "The cart quantity exceeds available stock or the per-item limit.":"كمية السلة تتجاوز المخزون المتاح أو الحد المسموح للمنتج.",
+  "Maximum quantity is 20 per cart line.":"الحد الأقصى للكمية هو 20 لكل منتج في السلة.",
+  "The requested quantity exceeds available stock.":"الكمية المطلوبة تتجاوز المخزون المتاح.",
+  "Your cart is empty.":"سلة التسوق فارغة.",
+  "Name, phone and delivery address are required.":"الاسم ورقم الهاتف وعنوان التوصيل حقول مطلوبة.",
+  "A product in your cart is no longer available.":"أحد المنتجات في سلتك لم يعد متاحاً.",
+  "Not enough stock for":"المخزون غير كافٍ للمنتج:",
+  "This discount code is invalid or expired.":"كود الخصم غير صالح أو انتهت صلاحيته.",
+  "This phone number is linked to another customer account. Sign in to that account to continue.":"رقم الهاتف مرتبط بحساب عميل آخر. سجّل الدخول إلى ذلك الحساب للمتابعة.",
+  "Product added to your cart.":"تمت إضافة المنتج إلى سلتك.",
+  "The requested quantity is not available.":"الكمية المطلوبة غير متوفرة.",
+  "Create your store":"أنشئ متجرك","Store workspace":"مساحة المتجر",
+  "Store information":"معلومات المتجر","Product photos":"صور المنتج","Current photos":"الصور الحالية",
+  "No products found":"لم يتم العثور على منتجات","No options added yet.":"لم تتم إضافة خيارات بعد.",
+  "Order items":"عناصر الطلب","Total due on delivery":"الإجمالي المستحق عند الاستلام",
+  "View storefront":"عرض واجهة المتجر","View shopping bag":"عرض حقيبة التسوق",
+  "Explore store":"استكشف المتجر","Create your account":"أنشئ حسابك",
+  "Order received":"تم استلام الطلب","Your purchase":"مشترياتك","Your selection":"اختياراتك",
+  "The new collection":"التشكيلة الجديدة","Featured collection":"التشكيلة المميزة",
+  "Create category":"إنشاء تصنيف","Create discount":"إنشاء خصم","New variant":"متغير جديد",
+  "Add a product":"إضافة منتج","Add an option":"إضافة خيار","Manage options & stock":"إدارة الخيارات والمخزون"
+ });
+
+ const attrMap={"Search products...":"ابحث عن المنتجات...","Search the collection...":"ابحث في التشكيلة...","Quantity":"الكمية","Remove item":"إزالة المنتج","Toggle navigation":"فتح القائمة","Order status":"حالة الطلب","Search products":"ابحث عن المنتجات","Select store":"اختر المتجر","Search":"بحث"};
  const originalText=new WeakMap(),originalAttrs=new WeakMap();
  const key="wearstock-language";
  function apply(lang){
