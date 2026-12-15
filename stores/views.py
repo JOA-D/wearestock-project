@@ -57,7 +57,7 @@ def _cart_lines(store, cart):
             ).first()
             if not variant:
                 continue
-        elif product.variants.filter(is_active=True).exists():
+        elif product.variants.exists():
             continue
         unit_price = variant.effective_price if variant else product.base_price
         line_total = unit_price * quantity
@@ -136,14 +136,14 @@ def cart_add(request, store_slug):
     if quantity < 1 or quantity > 20:
         messages.error(request, "Choose a quantity between 1 and 20.")
         return redirect("storefront:product", store_slug=store.slug, product_slug=product.slug)
-    if variant and quantity > variant.stock_quantity:
+    if (variant and quantity > variant.stock_quantity) or (not variant and quantity > product.stock_quantity):
         messages.error(request, "The requested quantity is not available.")
         return redirect("storefront:product", store_slug=store.slug, product_slug=product.slug)
 
     cart = _get_cart(request, store)
     key = _cart_key(product.pk, variant.pk if variant else None)
     new_quantity = int(cart.get(key, 0)) + quantity
-    if new_quantity > 20 or (variant and new_quantity > variant.stock_quantity):
+    if new_quantity > 20 or (variant and new_quantity > variant.stock_quantity) or (not variant and new_quantity > product.stock_quantity):
         messages.error(request, "The cart quantity exceeds available stock or the per-item limit.")
     else:
         cart[key] = new_quantity
@@ -183,7 +183,7 @@ def cart_update(request, store_slug):
             cart.pop(key, None)
         else:
             variant = lines[0]["variant"]
-            if variant and quantity > variant.stock_quantity:
+            if (variant and quantity > variant.stock_quantity) or (not variant and quantity > lines[0]["product"].stock_quantity):
                 messages.error(request, "The requested quantity exceeds available stock.")
             else:
                 cart[key] = quantity
@@ -244,8 +244,11 @@ def checkout(request, store_slug):
                     return redirect("storefront:cart", store_slug=store.slug)
                 price = variant.effective_price
             else:
-                if product.variants.filter(is_active=True).exists():
+                if product.variants.exists():
                     messages.error(request, f"Choose an option for {product.name}.")
+                    return redirect("storefront:cart", store_slug=store.slug)
+                if product.stock_quantity < line["quantity"]:
+                    messages.error(request, f"Not enough stock for {product.name}.")
                     return redirect("storefront:cart", store_slug=store.slug)
                 price = product.base_price
             amount = price * line["quantity"]
@@ -301,6 +304,9 @@ def checkout(request, store_slug):
             if variant:
                 variant.stock_quantity -= quantity
                 variant.save(update_fields=["stock_quantity"])
+            else:
+                product.stock_quantity -= quantity
+                product.save(update_fields=["stock_quantity"])
         if coupon:
             coupon.uses += 1
             coupon.save(update_fields=["uses"])
