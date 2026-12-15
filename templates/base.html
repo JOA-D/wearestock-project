@@ -11,12 +11,42 @@
 *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font-family:"DM Sans","IBM Plex Sans Arabic",system-ui,sans-serif;font-size:14px;line-height:1.6}html[dir=rtl] body{font-family:"IBM Plex Sans Arabic","DM Sans",sans-serif}a{color:var(--blue)}.navbar{background:var(--navy);min-height:70px;box-shadow:0 5px 24px #101b3422}.navbar-brand{font-weight:800;letter-spacing:-.6px;font-size:1.35rem}.brand-mark{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#6f8fff,#4169e1);color:#fff;margin-inline-end:9px;font-weight:800}.navbar .nav-link{color:#dce5fb!important;font-weight:600}.navbar .nav-link:hover{color:#fff!important}.btn{border-radius:10px;font-weight:600;padding:.58rem 1rem;transition:.18s ease}.btn-primary{background:var(--blue);border-color:var(--blue);box-shadow:0 5px 12px #4169e126}.btn-primary:hover{background:var(--blue-dark);border-color:var(--blue-dark);transform:translateY(-1px)}.btn-outline-primary{color:var(--blue);border-color:#d5defb}.btn-outline-primary:hover{background:#eef2ff;color:var(--blue-dark);border-color:#c4d0fa}.card{border:1px solid rgba(226,232,242,.8);border-radius:17px;box-shadow:var(--shadow);background:var(--surface)}.form-control,.form-select{border-radius:10px;border-color:#dfe5ef;padding:.68rem .85rem;font-size:.92rem}.form-control:focus,.form-select:focus{border-color:#91a8f6;box-shadow:0 0 0 .2rem #4169e11c}.form-label,label{font-weight:600;color:#46536a}.form-text,.muted{color:var(--muted)!important}.table{--bs-table-bg:transparent;margin-bottom:0}.table thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:#8a96a9;font-weight:700;border-bottom:1px solid var(--line);padding:13px 12px;white-space:nowrap}.table tbody td{padding:15px 12px;border-color:#eff2f7;vertical-align:middle}.table tbody tr:last-child td{border-bottom:0}.table-responsive{border-radius:14px}.alert{border:0;border-radius:12px}.badge{font-weight:600;padding:.45em .7em;border-radius:7px}.hero{background:radial-gradient(circle at 85% 10%,#597ce5 0,transparent 32%),linear-gradient(120deg,#14213d,#243f78);color:#fff;border-radius:24px;padding:clamp(2rem,5vw,4rem);box-shadow:0 18px 40px #1c32602b}.product-img{height:235px;object-fit:cover;background:#edf1f8}.thumb{width:54px;height:54px;object-fit:cover;border-radius:10px}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem}.page-heading h1{font-size:1.65rem;font-weight:800;letter-spacing:-.04em;margin:0}.eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;color:#91a0b6;text-transform:uppercase}.dashboard-layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:25px;align-items:start}.dashboard-sidebar{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;position:sticky;top:88px;box-shadow:var(--shadow)}.sidebar-store{padding:12px;border-radius:12px;background:#f5f7fc;margin-bottom:18px}.sidebar-store strong{display:block;font-size:.9rem}.sidebar-store small{color:var(--muted)}.sidebar-label{font-size:.67rem;font-weight:800;letter-spacing:.1em;color:#a0aabd;text-transform:uppercase;padding:12px 10px 6px}.sidebar-link{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:#66738a;text-decoration:none;font-weight:600;margin:2px 0}.sidebar-link:hover,.sidebar-link.active{background:#edf2ff;color:#3154c7}.sidebar-icon{width:22px;text-align:center;font-size:1rem}.dashboard-main{min-width:0}.stat-card{padding:20px;height:100%;position:relative;overflow:hidden}.stat-card:after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:#edf2ff;inset:auto -20px -30px auto}.stat-label{color:var(--muted);font-weight:600;font-size:.83rem}.stat-value{font-size:1.8rem;font-weight:800;letter-spacing:-.05em;margin-top:8px}.empty-state{padding:3rem 1.5rem;text-align:center;color:var(--muted)}.empty-state .empty-icon{font-size:2rem;margin-bottom:.5rem}.auth-wrap{min-height:65vh;display:grid;place-items:center}.auth-card{width:min(100%,480px);padding:clamp(1.5rem,4vw,2.5rem)}footer{color:#9aa5b6}
 @media(max-width:991.98px){.dashboard-layout{grid-template-columns:1fr}.dashboard-sidebar{position:static}.dashboard-sidebar .sidebar-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-label{grid-column:1/-1}.dashboard-main{width:100%}}
 @media(max-width:575.98px){main.container-fluid{padding-top:1.25rem!important}.page-heading{align-items:flex-start;flex-direction:column}.page-heading .btn{width:100%}.dashboard-sidebar .sidebar-links{grid-template-columns:1fr 1fr}.hero{border-radius:18px}.product-img{height:165px}.table{font-size:.84rem}.stat-value{font-size:1.5rem}}
+
+/* WearStock storefront refresh */
+:root{--accent:#c49a62;--canvas:#f7f7f5;--ink:#202a35;--navy:#172535;--blue:#365d78;--shadow:0 14px 38px rgba(26,39,52,.07)}
+body{background:var(--canvas);color:var(--ink);font-size:15px}
+.navbar{background:#172535;min-height:76px}
+.navbar-brand{letter-spacing:-.04em}
+.brand-mark{background:linear-gradient(145deg,#d6b17c,#a77c48);color:#172535}
+.navbar .btn-primary{background:#c49a62;border-color:#c49a62;color:#172535}
+.card{border-color:#ece9e2;box-shadow:0 12px 34px rgba(31,42,52,.055);transition:transform .22s ease,box-shadow .22s ease}
+a.card:hover{transform:translateY(-4px);box-shadow:0 18px 42px rgba(31,42,52,.11)}
+.hero{background:radial-gradient(circle at 82% 14%,#718a91 0,transparent 34%),linear-gradient(118deg,#172535 0%,#294653 100%);border-radius:26px}
+.eyebrow{letter-spacing:.15em}
+.product-img{height:280px;background:#f0eee9}
+.page-heading h1{letter-spacing:-.045em}
+.language-switch{border:1px solid #ffffff55!important;color:#fff!important;border-radius:999px!important;padding:.38rem .85rem!important;font-weight:700!important}
+.language-switch:hover{background:#ffffff18!important}
+.storefront-hero{min-height:360px;display:flex;align-items:center;position:relative;overflow:hidden}
+.storefront-hero:after{content:"";position:absolute;width:390px;height:390px;border:1px solid #ffffff25;border-radius:50%;inset:auto -70px -240px auto;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff06}
+.storefront-hero>*{position:relative;z-index:1}
+.collection-toolbar{background:#fff;border:1px solid #ece9e2;border-radius:14px;padding:12px}
+.product-card-image{position:relative;overflow:hidden;background:#f0eee9}
+.product-card-image img{transition:transform .5s ease}
+.product-card:hover .product-card-image img{transform:scale(1.045)}
+footer{border-top:1px solid #e9e6df;color:#8a8e91!important;background:#fff;margin-top:3rem}
+html[dir=rtl] .eyebrow{letter-spacing:0}
+html[dir=rtl] .navbar-brand{letter-spacing:0}
+html[dir=rtl] .page-heading h1{letter-spacing:0}
+html[dir=rtl] .sidebar-icon{margin-inline-end:2px}
+@media(max-width:575.98px){.product-img{height:190px}.storefront-hero{min-height:300px}.hero{padding:2rem 1.4rem}}
+
 </style>{% block extra_head %}{% endblock %}</head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid px-3 px-lg-4">
 <a class="navbar-brand d-flex align-items-center" href="/"><span class="brand-mark">W</span>WearStock</a>
 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
-<div class="collapse navbar-collapse" id="mainNav"><div class="ms-auto d-flex flex-wrap gap-3 align-items-center py-2 py-lg-0">
+<div class="collapse navbar-collapse" id="mainNav"><div class="ms-auto d-flex flex-wrap gap-3 align-items-center py-2 py-lg-0"><button type="button" class="btn btn-sm language-switch" data-language-switch>العربية</button>
 {% if user.is_authenticated %}
 {% if request.path|slice:":11" == "/dashboard/" %}<form method="post" id="store-switch-form" class="d-flex align-items-center">{% csrf_token %}<select class="form-select form-select-sm" aria-label="Select store" onchange="if(this.value){this.form.action=this.value;this.form.submit()}"><option value="">Switch store</option>{% for membership in user.store_memberships.all %}<option value="{% url 'dashboard:switch_store' membership.store.id %}" {% if request.session.active_store_id == membership.store.id %}selected{% endif %}>{{ membership.store.name }}</option>{% endfor %}</select></form>{% endif %}
 <a class="nav-link" href="{% url 'dashboard:home' %}">Dashboard</a><a class="nav-link" href="{% url 'accounts:orders' %}">My orders</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Sign out</button></form>
@@ -38,5 +68,35 @@
 {% block content %}{% endblock %}
 {% if request.path|slice:":11" == "/dashboard/" and store %}</section></div>{% endif %}
 </main><footer class="container-fluid px-4 py-4 small text-center">WearStock <span class="mx-1">·</span> Multi-store commerce, made simple</footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script>document.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{if(!confirm(form.dataset.confirm))event.preventDefault()}));</script>{% block extra_js %}{% endblock %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function(){
+ const dictionary={
+  "Dashboard":"لوحة التحكم","My orders":"طلباتي","Sign out":"تسجيل الخروج","Sign in":"تسجيل الدخول","Create store":"أنشئ متجرك","Switch store":"تبديل المتجر","Select store":"اختر المتجر",
+  "Workspace":"مساحة العمل","Overview":"نظرة عامة","Products":"المنتجات","Categories":"التصنيفات","Orders":"الطلبات","Customers":"العملاء","Growth":"النمو","Discounts":"الخصومات","Reports":"التقارير","Store":"المتجر","Settings":"الإعدادات","View storefront":"عرض المتجر",
+  "Store workspace":"مساحة المتجر","Multi-store commerce, made simple":"تجارة متعددة المتاجر، ببساطة",
+  "MULTI-STORE COMMERCE":"منصة تجارة متعددة المتاجر","Your fashion business,":"مشروعك التجاري،","beautifully managed.":"بإدارة أجمل وأسهل.","Launch your storefront, manage products and inventory, and process cash-on-delivery orders — all in one place.":"أطلق متجرك، وأدر المنتجات والمخزون، واستقبل طلبات الدفع عند الاستلام من مكان واحد.",
+  "Start your store →":"ابدأ متجرك ←","YOUR BUSINESS AT A GLANCE":"نظرة سريعة على أعمالك","One workspace.":"مساحة عمل واحدة.","Every order.":"كل الطلبات.","Total control.":"تحكم كامل.",
+  "Explore":"اكتشف","Discover stores":"اكتشف المتاجر","Explore store ↗":"استكشف المتجر ↗","Explore the latest collection.":"اكتشف أحدث التشكيلات.","No stores have been published yet. Create the first one.":"لا توجد متاجر منشورة بعد. كن أول من ينشئ متجره.",
+  "Discover the collection":"اكتشف التشكيلة","Thoughtfully selected products, ready for you.":"منتجات مختارة بعناية، جاهزة لك.","View shopping bag →":"عرض حقيبة التسوق ←","All products":"كل المنتجات","Search the collection...":"ابحث في التشكيلة...","Search":"بحث","Featured collection":"التشكيلة المميزة","No image":"لا توجد صورة","Collection":"التشكيلة","No products found":"لم يتم العثور على منتجات","Try another search or browse all categories.":"جرّب البحث مجدداً أو تصفح جميع التصنيفات.",
+  "Shopping bag":"حقيبة التسوق","Your selection":"اختياراتك","Review your items before checkout.":"راجع منتجاتك قبل إتمام الطلب.","Continue shopping":"متابعة التسوق","Update":"تحديث","Remove":"إزالة","Order summary":"ملخص الطلب","Subtotal":"المجموع الفرعي","Shipping":"الشحن","Total":"الإجمالي","Continue to checkout":"المتابعة لإتمام الطلب","Secure checkout · Cash on delivery":"دفع آمن · الدفع عند الاستلام","Your shopping bag is empty":"حقيبة التسوق فارغة","Find something you love and add it here.":"اعثر على ما يعجبك وأضفه إلى حقيبتك.","Explore products":"تصفح المنتجات",
+  "Checkout":"إتمام الطلب","Almost there":"أوشكت على الانتهاء","Enter your delivery details to complete your order.":"أدخل بيانات التوصيل لإكمال طلبك.","Delivery information":"معلومات التوصيل","Full name":"الاسم الكامل","Phone number":"رقم الهاتف","Email address":"البريد الإلكتروني","City":"المدينة","Delivery address":"عنوان التوصيل","Order notes":"ملاحظات الطلب","(optional)":"(اختياري)","Discount code":"كود الخصم","Enter code":"أدخل الكود","Payment:":"طريقة الدفع:","Cash on delivery":"الدفع عند الاستلام","Place order":"تأكيد الطلب","Total before discount":"الإجمالي قبل الخصم","Your order will be confirmed after you place it.":"سيتم تأكيد طلبك بعد إرساله.",
+  "Welcome back":"مرحباً بعودتك","Sign in to WearStock":"سجّل الدخول إلى WearStock","Manage your store and keep things moving.":"أدر متجرك وتابع أعمالك بسهولة.","New to WearStock?":"جديد في WearStock؟","Create an account":"إنشاء حساب","Start selling":"ابدأ البيع","Create your account":"أنشئ حسابك","Your store journey starts here. Set up your account to continue.":"رحلتك في التجارة تبدأ هنا. أنشئ حسابك للمتابعة.","Already have an account?":"لديك حساب بالفعل؟"
+ };
+ const attrMap={"Search products...":"ابحث عن المنتجات...","Search the collection...":"ابحث في التشكيلة...","Quantity":"الكمية","Remove item":"إزالة المنتج","Toggle navigation":"فتح القائمة"};
+ const key="wearstock-language";
+ function apply(lang){
+  const ar=lang==="ar";document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr";
+  document.body.classList.toggle("lang-ar",ar);
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+  while(node=walker.nextNode()){const raw=node.nodeValue;const trimmed=raw.trim();if(!trimmed)continue;const translated=dictionary[trimmed];if(ar&&translated)node.nodeValue=raw.replace(trimmed,translated);else if(!ar){const original=Object.keys(dictionary).find(k=>dictionary[k]===trimmed);if(original)node.nodeValue=raw.replace(trimmed,original);}}
+  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(attr=>{const v=el.getAttribute(attr);if(!v)return;if(ar&&attrMap[v])el.setAttribute(attr,attrMap[v]);else if(!ar){const original=Object.keys(attrMap).find(k=>attrMap[k]===v);if(original)el.setAttribute(attr,original);}}));
+  const toggle=document.querySelector("[data-language-switch]");if(toggle){toggle.textContent=ar?"English":"العربية";toggle.setAttribute("aria-label",ar?"Switch to English":"التبديل إلى الإنجليزية");}
+  try{localStorage.setItem(key,lang)}catch(e){}
+ }
+ document.addEventListener("click",function(e){const button=e.target.closest("[data-language-switch]");if(!button)return;e.preventDefault();const current=document.documentElement.lang==="ar"?"ar":"en";apply(current==="ar"?"en":"ar");});
+ let saved="en";try{saved=localStorage.getItem(key)||"en"}catch(e){};apply(saved);
+})();
+</script>
+<script>document.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{if(!confirm(form.dataset.confirm))event.preventDefault()}));</script>{% block extra_js %}{% endblock %}
 </body></html>
