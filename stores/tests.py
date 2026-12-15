@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from catalog.models import Category, Product, ProductVariant
-from orders.models import Coupon, Customer, Order
+from orders.models import Coupon, Customer, Order, OrderItem
 from .models import Membership, Store
 
 
@@ -257,3 +257,77 @@ class StorefrontCartAndCheckoutTests(TestCase):
         self.assertFalse(Order.objects.filter(store=self.store).exists())
         self.simple_product.refresh_from_db()
         self.assertEqual(self.simple_product.stock_quantity, 8)
+
+
+
+class OrderCancellationInventoryTests(TestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user(
+            username="stockmanager", email="stockmanager@example.com",
+            password="test-password-123",
+        )
+        self.store = Store.objects.create(name="Stock Store", slug="stock-store")
+        Membership.objects.create(
+            store=self.store, user=self.manager, role=Membership.MANAGER
+        )
+        self.customer = Customer.objects.create(
+            store=self.store, full_name="Stock Buyer",
+            phone="0598888888", address="Gaza",
+        )
+        self.simple_product = Product.objects.create(
+            store=self.store, name="Simple item", slug="simple-item",
+            base_price="12.00", stock_quantity=6,
+        )
+        self.variant_product = Product.objects.create(
+            store=self.store, name="Variant item", slug="variant-item",
+            base_price="20.00", stock_quantity=0,
+        )
+        self.variant = ProductVariant.objects.create(
+            product=self.variant_product, sku="VAR-M",
+            size="M", stock_quantity=3,
+        )
+        self.order = Order.objects.create(
+            store=self.store, customer=self.customer,
+            order_number="CANCELORDER1",
+        )
+        OrderItem.objects.create(
+            order=self.order, product=self.simple_product,
+            product_name=self.simple_product.name, unit_price="12.00",
+            quantity=2, line_total="24.00",
+        )
+        OrderItem.objects.create(
+            order=self.order, product=self.variant_product,
+            variant=self.variant, product_name=self.variant_product.name,
+            variant_label="M", unit_price="20.00",
+            quantity=1, line_total="20.00",
+        )
+        self.simple_product.stock_quantity = 4
+        self.simple_product.save(update_fields=["stock_quantity"])
+        self.variant.stock_quantity = 2
+        self.variant.save(update_fields=["stock_quantity"])
+
+    def test_cancelling_order_restores_inventory_only_once(self):
+        self.client.force_login(self.manager)
+        url = reverse("dashboard:order_status", args=[self.order.pk])
+        self.client.post(url, {"status": Order.CANCELLED})
+        self.simple_product.refresh_from_db()
+        self.variant.refresh_from_db()
+        self.assertEqual(self.simple_product.stock_quantity, 6)
+        self.assertEqual(self.variant.stock_quantity, 3)
+        self.client.post(url, {"status": Order.CANCELLED})
+        self.simple_product.refresh_from_db()
+        self.variant.refresh_from_db()
+        self.assertEqual(self.simple_product.stock_quantity, 6)
+        self.assertEqual(self.variant.stock_quantity, 3)
+
+    def test_cancelled_order_cannot_be_reopened(self):
+        self.client.force_login(self.manager)
+        self.order.status = Order.CANCELLED
+        self.order.save(update_fields=["status"])
+        response = self.client.post(
+            reverse("dashboard:order_status", args=[self.order.pk]),
+            {"status": Order.CONFIRMED},
+        )
+        self.assertRedirects(response, reverse("dashboard:orders"))
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.CANCELLED)
