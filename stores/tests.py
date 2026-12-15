@@ -73,6 +73,11 @@ class MerchantDashboardPermissionTests(TestCase):
             slug="foreign-category",
         )
 
+    def test_anonymous_user_cannot_create_a_store(self):
+        response = self.client.get(reverse("dashboard:create_store"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response.url)
+
     def test_staff_cannot_open_product_creation(self):
         self.client.force_login(self.staff)
         response = self.client.get(reverse("dashboard:product_create"))
