@@ -267,6 +267,9 @@ class CouponForm(forms.ModelForm):
         model = Coupon
         fields = ["code", "discount_type", "value", "active", "starts_at", "ends_at", "max_uses"]
 
+    def clean_code(self):
+        return self.cleaned_data["code"].strip().upper()
+
     def clean(self):
         cleaned = super().clean()
         value = cleaned.get("value")
