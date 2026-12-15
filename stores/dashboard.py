@@ -44,6 +44,7 @@ def has_store_role(user, store, roles):
     ).exists()
 
 
+@login_required
 def create_store(request):
     if request.method == "POST":
         form = StoreForm(request.POST)
