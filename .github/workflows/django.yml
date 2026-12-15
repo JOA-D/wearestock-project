@@ -24,8 +24,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate initial migrations
-        run: python manage.py makemigrations accounts stores catalog orders
+      - name: Check migration files match the models
+        run: python manage.py makemigrations --check --dry-run
 
       - name: Apply migrations
         run: python manage.py migrate --noinput
