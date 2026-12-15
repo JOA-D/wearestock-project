@@ -64,6 +64,42 @@ html[dir=rtl] .product-purchase-panel{text-align:right}
 @media(max-width:991.98px){.product-purchase-panel{position:static}}
 @media(max-width:575.98px){.product-gallery{gap:8px}.product-gallery-item{min-height:150px;border-radius:12px}.product-gallery-item:first-child,.product-gallery-empty{min-height:260px}.product-gallery-item img{min-height:150px}.order-success-card{border-radius:18px}}
 
+
+/* Dashboard form system and responsive polish */
+.dashboard-main .card form p{margin:0 0 1.15rem}
+.dashboard-main .card form p label{display:block;margin:0 0 .45rem;color:#475467;font-size:.86rem;font-weight:700}
+.dashboard-main .card form input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.dashboard-main .card form select,
+.dashboard-main .card form textarea,
+.auth-card form input:not([type=checkbox]):not([type=radio]),
+.auth-card form select,
+.auth-card form textarea{display:block;width:100%;min-height:44px;padding:.68rem .85rem;border:1px solid #dfe5ef;border-radius:10px;background:#fff;color:#202a35;font:inherit;transition:border-color .18s ease,box-shadow .18s ease}
+.dashboard-main .card form textarea{min-height:120px;resize:vertical}
+.dashboard-main .card form input:focus,.dashboard-main .card form select:focus,.dashboard-main .card form textarea:focus,
+.auth-card form input:focus,.auth-card form select:focus,.auth-card form textarea:focus{outline:0;border-color:#91a8f6;box-shadow:0 0 0 .2rem #4169e11c}
+.dashboard-main .card form input[type=checkbox],.dashboard-main .card form input[type=radio]{width:17px;height:17px;accent-color:#365d78;vertical-align:middle;margin-inline-end:7px}
+.dashboard-main .card form input[type=file]{display:block;width:100%;padding:.7rem;border:1px dashed #cbd3df;border-radius:12px;background:#fafbfc}
+.dashboard-main .card form .helptext,.dashboard-main .card form ul.helptext{display:block;color:#8490a2;font-size:.78rem;margin-top:.35rem}
+.dashboard-main .card form ul.errorlist,.auth-card form ul.errorlist{list-style:none;padding:0;margin:.4rem 0 0;color:#b42318;font-size:.82rem}
+.dashboard-main .card form .errorlist li,.auth-card form .errorlist li{padding:.35rem .55rem;background:#fff1f0;border-radius:7px;margin-top:.25rem}
+.dashboard-main .card form .errorlist+input,.dashboard-main .card form .errorlist+select{border-color:#e49b96}
+.dashboard-main .table-responsive{border:1px solid #f0eee9}
+.dashboard-main .table thead th{background:#faf9f6}
+.dashboard-main .table tbody tr{transition:background .15s ease}
+.dashboard-main .table tbody tr:hover{background:#fbfaf7}
+.dashboard-main .page-heading .eyebrow{color:#a1845c}
+.dashboard-main .card h2,.dashboard-main .card h3{letter-spacing:-.025em}
+.dashboard-main .card form button[type=submit]{min-height:42px}
+.dashboard-main .card form .btn{white-space:nowrap}
+.dashboard-main .card form .form-text{font-size:.78rem}
+html[dir=rtl] .dashboard-main .card form p label{text-align:right}
+@media(max-width:767.98px){
+ .dashboard-main .card{border-radius:15px}
+ .dashboard-main .table thead th,.dashboard-main .table tbody td{padding:11px 9px}
+ .dashboard-main .card form .d-flex{align-items:stretch}
+ .dashboard-main .card form .d-flex>.btn{flex:1}
+}
+
 </style>{% block extra_head %}{% endblock %}</head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid px-3 px-lg-4">
