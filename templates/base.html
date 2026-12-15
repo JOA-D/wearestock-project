@@ -323,6 +323,7 @@ html[dir=rtl] .navbar .navbar-toggler{margin-inline-start:auto}
    let translated=dictionary[trimmed];
    if(ar&&!translated){
     if(trimmed.startsWith("Not enough stock for "))translated="المخزون غير كافٍ للمنتج: "+trimmed.slice("Not enough stock for ".length);
+    else if(trimmed.startsWith("Choose an option for "))translated="اختر أحد الخيارات للمنتج: "+trimmed.slice("Choose an option for ".length);
     else if(trimmed.endsWith(" exceeds the 5 MB image limit."))translated=trimmed.replace(/ exceeds the 5 MB image limit\.$/," يتجاوز الحد الأقصى لحجم الصورة وهو 5 ميجابايت.");
     else if(trimmed.endsWith(" is not a valid image."))translated=trimmed.replace(/ is not a valid image\.$/," ليس ملف صورة صالحاً.");
    }
