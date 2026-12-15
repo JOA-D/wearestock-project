@@ -60,7 +60,12 @@ def _attach_product_images(request, product):
         except forms.ValidationError:
             messages.error(request, f"{upload.name} is not a valid image.")
             continue
-        ProductImage.objects.create(product=product, image=upload)
+        ProductImage.objects.create(
+            product=product,
+            image=upload,
+            alt_text=product.name,
+            is_primary=not product.images.exists(),
+        )
 
 
 def user_stores(user):
