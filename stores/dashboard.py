@@ -14,10 +14,7 @@ from .models import Store, Membership
 class StoreForm(forms.ModelForm):
     class Meta:
         model = Store
-        fields = [
-            "name", "description", "contact_phone", "contact_email",
-            "currency", "shipping_fee", "address", "logo",
-        ]
+        fields = ["name", "description", "contact_phone", "contact_email", "currency", "shipping_fee", "address", "logo"]
 
     def clean_shipping_fee(self):
         value = self.cleaned_data["shipping_fee"]
@@ -29,21 +26,16 @@ class StoreForm(forms.ModelForm):
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = [
-            "category", "name", "description", "base_price", "stock_quantity",
-            "compare_at_price", "is_active", "is_featured",
-        ]
+        fields = ["category", "name", "description", "base_price", "stock_quantity", "compare_at_price", "is_active", "is_featured"]
 
     def clean(self):
         cleaned = super().clean()
-        price = cleaned.get("base_price")
-        compare = cleaned.get("compare_at_price")
+        price, compare = cleaned.get("base_price"), cleaned.get("compare_at_price")
         if price is not None and price <= 0:
             self.add_error("base_price", "Price must be greater than zero.")
         if price is not None and compare is not None and compare <= price:
             self.add_error("compare_at_price", "Compare-at price must exceed the selling price.")
         return cleaned
-
 
 
 def _attach_product_images(request, product):
@@ -60,19 +52,11 @@ def _attach_product_images(request, product):
         except forms.ValidationError:
             messages.error(request, f"{upload.name} is not a valid image.")
             continue
-        ProductImage.objects.create(
-            product=product,
-            image=upload,
-            alt_text=product.name,
-            is_primary=not product.images.exists(),
-        )
+        ProductImage.objects.create(product=product, image=upload, alt_text=product.name, is_primary=not product.images.exists())
 
 
 def user_stores(user):
-    return Store.objects.filter(
-        memberships__user=user,
-        is_active=True,
-    ).distinct()
+    return Store.objects.filter(memberships__user=user, is_active=True).distinct()
 
 
 def current_store(user, request=None):
@@ -86,11 +70,7 @@ def current_store(user, request=None):
 
 
 def has_store_role(user, store, roles):
-    return Membership.objects.filter(
-        user=user,
-        store=store,
-        role__in=roles,
-    ).exists()
+    return Membership.objects.filter(user=user, store=store, role__in=roles).exists()
 
 
 @login_required
@@ -105,11 +85,7 @@ def create_store(request):
                 slug, number = f"{base}-{number}", number + 1
             store.slug = slug
             store.save()
-            Membership.objects.create(
-                store=store,
-                user=request.user,
-                role=Membership.OWNER,
-            )
+            Membership.objects.create(store=store, user=request.user, role=Membership.OWNER)
             request.session["active_store_id"] = store.pk
             messages.success(request, "Your store has been created.")
             return redirect("dashboard:home")
@@ -125,18 +101,12 @@ def home(request):
         return redirect("dashboard:create_store")
     orders = Order.objects.filter(store=store)
     stats = {
-        "products": store.products.count(),
+        "products": store.products.filter(is_active=True).count(),
         "orders": orders.count(),
-        "revenue": orders.filter(status=Order.DELIVERED).aggregate(
-            value=Sum("total")
-        )["value"] or 0,
+        "revenue": orders.filter(status=Order.DELIVERED).aggregate(value=Sum("total"))["value"] or 0,
         "pending": orders.filter(status=Order.PENDING).count(),
     }
-    return render(request, "dashboard/home.html", {
-        "store": store,
-        "stats": stats,
-        "recent_orders": orders.select_related("customer")[:8],
-    })
+    return render(request, "dashboard/home.html", {"store": store, "stats": stats, "recent_orders": orders.select_related("customer")[:8]})
 
 
 @login_required
@@ -147,9 +117,7 @@ def products(request):
     return render(request, "dashboard/products.html", {
         "store": store,
         "products": store.products.select_related("category").all(),
-        "can_manage": has_store_role(
-            request.user, store, [Membership.OWNER, Membership.MANAGER]
-        ),
+        "can_manage": has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]),
     })
 
 
@@ -161,7 +129,6 @@ def product_create(request):
     if not has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]):
         messages.error(request, "You do not have permission to manage products.")
         return redirect("dashboard:products")
-
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES)
         form.fields["category"].queryset = store.categories.all()
@@ -180,10 +147,27 @@ def product_create(request):
     else:
         form = ProductForm()
         form.fields["category"].queryset = store.categories.all()
-    return render(request, "dashboard/product_form.html", {
-        "form": form,
-        "store": store,
-    })
+    return render(request, "dashboard/product_form.html", {"form": form, "store": store})
+
+
+@login_required
+def product_delete(request, product_id):
+    store = current_store(request.user, request)
+    if not store:
+        return redirect("dashboard:create_store")
+    if request.method != "POST":
+        return redirect("dashboard:products")
+    if not has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]):
+        messages.error(request, "You do not have permission to archive products.")
+        return redirect("dashboard:products")
+    product = get_object_or_404(Product, pk=product_id, store=store)
+    product.is_active = not product.is_active
+    product.save(update_fields=["is_active"])
+    if product.is_active:
+        messages.success(request, "Product restored and visible in your storefront.")
+    else:
+        messages.success(request, "Product archived. Existing order history and stock records were preserved.")
+    return redirect("dashboard:products")
 
 
 @login_required
@@ -192,11 +176,8 @@ def orders(request):
     if not store:
         return redirect("dashboard:create_store")
     return render(request, "dashboard/orders.html", {
-        "store": store,
-        "orders": store.orders.select_related("customer")[:100],
-        "can_manage": has_store_role(
-            request.user, store, [Membership.OWNER, Membership.MANAGER]
-        ),
+        "store": store, "orders": store.orders.select_related("customer")[:100],
+        "can_manage": has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]),
     })
 
 
@@ -210,12 +191,7 @@ def order_status(request, order_id):
     if not has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]):
         messages.error(request, "You do not have permission to update orders.")
         return redirect("dashboard:orders")
-
-    order = get_object_or_404(
-        Order.objects.prefetch_related("items"),
-        store=store,
-        pk=order_id,
-    )
+    order = get_object_or_404(Order.objects.prefetch_related("items"), store=store, pk=order_id)
     status = request.POST.get("status")
     if status not in dict(Order.STATUS_CHOICES):
         messages.error(request, "Invalid order status.")
@@ -223,19 +199,13 @@ def order_status(request, order_id):
         messages.error(request, "A cancelled order cannot be reopened.")
     elif status == Order.CANCELLED and order.status != Order.CANCELLED:
         with transaction.atomic():
-            locked_order = Order.objects.select_for_update().get(
-                pk=order.pk, store=store
-            )
+            locked_order = Order.objects.select_for_update().get(pk=order.pk, store=store)
             if locked_order.status != Order.CANCELLED:
                 for item in locked_order.items.select_related("variant").all():
                     if item.variant_id:
-                        ProductVariant.objects.filter(pk=item.variant_id).update(
-                            stock_quantity=F("stock_quantity") + item.quantity
-                        )
+                        ProductVariant.objects.filter(pk=item.variant_id).update(stock_quantity=F("stock_quantity") + item.quantity)
                     elif not item.variant_label:
-                        Product.objects.filter(pk=item.product_id).update(
-                            stock_quantity=F("stock_quantity") + item.quantity
-                        )
+                        Product.objects.filter(pk=item.product_id).update(stock_quantity=F("stock_quantity") + item.quantity)
                 locked_order.status = Order.CANCELLED
                 locked_order.save(update_fields=["status"])
         messages.success(request, "Order cancelled and available stock restored.")
@@ -244,7 +214,6 @@ def order_status(request, order_id):
         order.save(update_fields=["status"])
         messages.success(request, "Order status updated.")
     return redirect("dashboard:orders")
-
 
 
 class CategoryForm(forms.ModelForm):
@@ -277,8 +246,7 @@ class CouponForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        value = cleaned.get("value")
-        discount_type = cleaned.get("discount_type")
+        value, discount_type = cleaned.get("value"), cleaned.get("discount_type")
         if value is not None and value <= 0:
             self.add_error("value", "Discount must be greater than zero.")
         if discount_type == Coupon.PERCENTAGE and value is not None and value > 100:
@@ -291,9 +259,7 @@ class CouponForm(forms.ModelForm):
 
 def _manager_store(request):
     store = current_store(request.user, request)
-    if store and has_store_role(
-        request.user, store, [Membership.OWNER, Membership.MANAGER]
-    ):
+    if store and has_store_role(request.user, store, [Membership.OWNER, Membership.MANAGER]):
         return store
     return None
 
@@ -316,9 +282,7 @@ def product_edit(request, product_id):
     else:
         form = ProductForm(instance=product)
         form.fields["category"].queryset = store.categories.all()
-    return render(request, "dashboard/product_form.html", {
-        "form": form, "store": store, "product": product,
-    })
+    return render(request, "dashboard/product_form.html", {"form": form, "store": store, "product": product})
 
 
 @login_required
@@ -326,9 +290,7 @@ def product_image_delete(request, product_id, image_id):
     store = _manager_store(request)
     if not store or request.method != "POST":
         return redirect("dashboard:products")
-    image = get_object_or_404(
-        ProductImage, pk=image_id, product__pk=product_id, product__store=store
-    )
+    image = get_object_or_404(ProductImage, pk=image_id, product__pk=product_id, product__store=store)
     image.image.delete(save=False)
     image.delete()
     messages.success(request, "Product image deleted.")
@@ -352,10 +314,7 @@ def variants(request, product_id):
             return redirect("dashboard:variants", product_id=product.pk)
     else:
         form = VariantForm()
-    return render(request, "dashboard/variants.html", {
-        "store": store, "product": product, "form": form,
-        "variants": product.variants.all(),
-    })
+    return render(request, "dashboard/variants.html", {"store": store, "product": product, "form": form, "variants": product.variants.all()})
 
 
 @login_required
@@ -363,9 +322,7 @@ def variant_delete(request, product_id, variant_id):
     store = _manager_store(request)
     if not store or request.method != "POST":
         return redirect("dashboard:products")
-    variant = get_object_or_404(
-        ProductVariant, pk=variant_id, product__pk=product_id, product__store=store
-    )
+    variant = get_object_or_404(ProductVariant, pk=variant_id, product__pk=product_id, product__store=store)
     variant.delete()
     messages.success(request, "Product option deleted.")
     return redirect("dashboard:variants", product_id=product_id)
@@ -394,9 +351,7 @@ def categories(request):
     else:
         form = CategoryForm()
         form.fields["parent"].queryset = store.categories.all()
-    return render(request, "dashboard/categories.html", {
-        "store": store, "categories": store.categories.all(), "form": form,
-    })
+    return render(request, "dashboard/categories.html", {"store": store, "categories": store.categories.all(), "form": form})
 
 
 @login_required
@@ -424,9 +379,7 @@ def store_settings(request):
             return redirect("dashboard:settings")
     else:
         form = StoreForm(instance=store)
-    return render(request, "dashboard/store_form.html", {
-        "form": form, "store": store, "editing": True,
-    })
+    return render(request, "dashboard/store_form.html", {"form": form, "store": store, "editing": True})
 
 
 @login_required
@@ -446,9 +399,7 @@ def coupons(request):
             return redirect("dashboard:coupons")
     else:
         form = CouponForm()
-    return render(request, "dashboard/coupons.html", {
-        "store": store, "coupons": store.coupons.all(), "form": form,
-    })
+    return render(request, "dashboard/coupons.html", {"store": store, "coupons": store.coupons.all(), "form": form})
 
 
 @login_required
@@ -467,10 +418,7 @@ def customers(request):
     store = current_store(request.user, request)
     if not store:
         return redirect("dashboard:create_store")
-    return render(request, "dashboard/customers.html", {
-        "store": store,
-        "customers": store.customers.annotate(order_count=Count("orders")).order_by("-created_at"),
-    })
+    return render(request, "dashboard/customers.html", {"store": store, "customers": store.customers.annotate(order_count=Count("orders")).order_by("-created_at")})
 
 
 @login_required
@@ -480,32 +428,20 @@ def reports(request):
         return redirect("dashboard:create_store")
     orders = store.orders.all()
     summary = {
-        "orders": orders.count(),
-        "pending": orders.filter(status=Order.PENDING).count(),
-        "delivered": orders.filter(status=Order.DELIVERED).count(),
-        "cancelled": orders.filter(status=Order.CANCELLED).count(),
+        "orders": orders.count(), "pending": orders.filter(status=Order.PENDING).count(),
+        "delivered": orders.filter(status=Order.DELIVERED).count(), "cancelled": orders.filter(status=Order.CANCELLED).count(),
         "revenue": orders.filter(status=Order.DELIVERED).aggregate(total=Sum("total"))["total"] or 0,
-        "products": store.products.count(),
-        "customers": store.customers.count(),
+        "products": store.products.count(), "customers": store.customers.count(),
     }
-    best_sellers = OrderItem.objects.filter(
-        order__store=store, order__status=Order.DELIVERED
-    ).values("product_name").annotate(
-        quantity_sold=Sum("quantity"), revenue=Sum("line_total")
-    ).order_by("-quantity_sold")[:10]
-    return render(request, "dashboard/reports.html", {
-        "store": store, "summary": summary, "best_sellers": best_sellers,
-    })
-
+    best_sellers = OrderItem.objects.filter(order__store=store, order__status=Order.DELIVERED).values("product_name").annotate(quantity_sold=Sum("quantity"), revenue=Sum("line_total")).order_by("-quantity_sold")[:10]
+    return render(request, "dashboard/reports.html", {"store": store, "summary": summary, "best_sellers": best_sellers})
 
 
 @login_required
 def switch_store(request, store_id):
     if request.method != "POST":
         return redirect("dashboard:home")
-    store = get_object_or_404(
-        user_stores(request.user), pk=store_id, is_active=True
-    )
+    store = get_object_or_404(user_stores(request.user), pk=store_id, is_active=True)
     request.session["active_store_id"] = store.pk
     return redirect("dashboard:home")
 
@@ -526,7 +462,4 @@ def variant_edit(request, product_id, variant_id):
             return redirect("dashboard:variants", product_id=product.pk)
     else:
         form = VariantForm(instance=variant)
-    return render(request, "dashboard/variant_form.html", {
-        "store": store, "product": product, "form": form,
-        "variant": variant,
-    })
+    return render(request, "dashboard/variant_form.html", {"store": store, "product": product, "form": form, "variant": variant})
