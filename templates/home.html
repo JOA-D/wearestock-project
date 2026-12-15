@@ -1,1 +1,30 @@
-{% extends "base.html" %}{% block title %}WearStock — Fashion commerce{% endblock %}{% block content %}<section class="hero mb-5"><div class="row align-items-center g-4"><div class="col-lg-8"><span class="eyebrow text-white-50">MULTI-STORE COMMERCE</span><h1 class="display-4 fw-bold mt-3">Your fashion business,<br>beautifully managed.</h1><p class="lead col-lg-10 mt-3 mb-0">Launch your storefront, manage products and inventory, and process cash-on-delivery orders — all in one place.</p><a class="btn btn-light btn-lg mt-4" href="{% url 'accounts:signup' %}">Start your store →</a></div><div class="col-lg-4 d-none d-lg-block"><div class="rounded-4 p-4" style="background:#ffffff12;border:1px solid #ffffff22"><div class="small text-white-50 mb-2">YOUR BUSINESS AT A GLANCE</div><div class="h2 fw-bold">One workspace.</div><div class="h2 fw-bold">Every order.</div><div class="h2 fw-bold mb-0">Total control.</div></div></div></div></section><div class="d-flex justify-content-between align-items-center mb-3"><div><div class="eyebrow">Explore</div><h2 class="h4 fw-bold mb-0">Discover stores</h2></div></div><div class="row g-3">{% for store in stores %}<div class="col-md-6 col-xl-4"><a class="card p-4 text-decoration-none text-dark h-100" href="{% url 'storefront:home' store.slug %}"><div class="d-flex justify-content-between align-items-center mb-3"><span class="brand-mark">W</span><span class="small muted">Explore store ↗</span></div><h3 class="h5 fw-bold">{{ store.name }}</h3><p class="muted mb-0">{{ store.description|default:"Explore the latest collection."|truncatechars:110 }}</p></a></div>{% empty %}<div class="col-12"><div class="card empty-state"><p class="mb-0">No stores have been published yet. Create the first one.</p></div></div>{% endfor %}</div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}WearStock — Discover independent stores{% endblock %}
+{% block content %}
+<section class="hero mb-5 storefront-hero">
+ <div class="row align-items-center g-4 w-100">
+  <div class="col-lg-8">
+   <span class="eyebrow text-white-50">MULTI-STORE COMMERCE</span>
+   <h1 class="display-3 fw-bold mt-3 mb-3">Your fashion business,<br>beautifully managed.</h1>
+   <p class="lead col-lg-10 mt-3 mb-0 text-white-50">Launch your storefront, manage products and inventory, and process cash-on-delivery orders — all in one place.</p>
+   <a class="btn btn-light btn-lg mt-4 px-4" href="{% url 'accounts:signup' %}">Start your store <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="col-lg-4 d-none d-lg-block">
+   <div class="rounded-4 p-4" style="background:#ffffff12;border:1px solid #ffffff22;backdrop-filter:blur(8px)">
+    <div class="small text-white-50 mb-3">YOUR BUSINESS AT A GLANCE</div><div class="h2 fw-bold">One workspace.</div><div class="h2 fw-bold">Every order.</div><div class="h2 fw-bold mb-0">Total control.</div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="mb-5">
+ <div class="d-flex justify-content-between align-items-end mb-4"><div><div class="eyebrow mb-2">Explore</div><h2 class="display-6 fw-bold mb-0">Discover stores</h2></div><span class="muted small">Independent stores, one destination</span></div>
+ <div class="row g-4">
+ {% for store in stores %}
+ <div class="col-md-6 col-xl-4"><a class="card p-4 p-lg-4 text-decoration-none text-dark h-100" href="{% url 'storefront:home' store.slug %}">
+  <div class="d-flex justify-content-between align-items-center mb-4"><span class="brand-mark">W</span><span class="small muted">Explore store ↗</span></div>
+  <h3 class="h4 fw-bold mb-2">{{ store.name }}</h3><p class="muted mb-0">{{ store.description|default:"Explore the latest collection."|truncatechars:110 }}</p>
+ </a></div>
+ {% empty %}<div class="col-12"><div class="card empty-state"><div class="empty-icon">✳</div><h3 class="h5 fw-bold text-dark">No stores have been published yet</h3><p class="mb-3">Create the first store and bring your collection online.</p><a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create your store</a></div></div>{% endfor %}
+ </div>
+</section>
+{% endblock %}
