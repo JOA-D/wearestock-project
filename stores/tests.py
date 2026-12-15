@@ -1,9 +1,11 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.models import Category
-from orders.models import Customer, Order
+from catalog.models import Category, Product, ProductVariant
+from orders.models import Coupon, Customer, Order
 from .models import Membership, Store
 
 
@@ -131,3 +133,127 @@ class MerchantDashboardPermissionTests(TestCase):
                 name="Invalid cross-store product"
             ).exists()
         )
+
+
+
+class StorefrontCartAndCheckoutTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="buyer", email="buyer@example.com",
+            password="test-password-123",
+        )
+        self.store = Store.objects.create(
+            name="Fashion Store", slug="fashion-store",
+            shipping_fee="3.50",
+        )
+        self.other_store = Store.objects.create(
+            name="Other Fashion Store", slug="other-fashion-store",
+        )
+        self.variant_product = Product.objects.create(
+            store=self.store, name="Jacket", slug="jacket",
+            base_price="30.00", stock_quantity=0,
+        )
+        self.variant = ProductVariant.objects.create(
+            product=self.variant_product, sku="JACKET-BLK-M",
+            color="Black", size="M", price="20.00", stock_quantity=4,
+        )
+        self.simple_product = Product.objects.create(
+            store=self.store, name="Cap", slug="cap",
+            base_price="10.00", stock_quantity=8,
+        )
+        self.foreign_product = Product.objects.create(
+            store=self.other_store, name="Foreign item", slug="foreign-item",
+            base_price="5.00", stock_quantity=5,
+        )
+        self.coupon = Coupon.objects.create(
+            store=self.store, code="SAVE10",
+            discount_type=Coupon.PERCENTAGE, value="10.00",
+        )
+
+    def test_cart_can_hold_multiple_products(self):
+        self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.variant_product.pk, "variant_id": self.variant.pk, "quantity": 1},
+        )
+        self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.simple_product.pk, "quantity": 2},
+        )
+        response = self.client.get(reverse("storefront:cart", args=[self.store.slug]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["lines"]), 2)
+        self.assertEqual(response.context["subtotal"], Decimal("40.00"))
+
+    def test_checkout_creates_multi_item_cod_order_and_decrements_stock(self):
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.variant_product.pk, "variant_id": self.variant.pk, "quantity": 2},
+        )
+        self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.simple_product.pk, "quantity": 1},
+        )
+        response = self.client.post(
+            reverse("storefront:checkout", args=[self.store.slug]),
+            {
+                "full_name": "Buyer Person", "phone": "0591234567",
+                "email": "buyer@example.com", "city": "Gaza",
+                "address": "Gaza City", "coupon_code": "save10",
+            },
+        )
+        order = Order.objects.get(store=self.store)
+        self.assertRedirects(
+            response,
+            reverse("storefront:order_success", args=[self.store.slug, order.order_number]),
+        )
+        self.assertEqual(order.payment_method, "cash_on_delivery")
+        self.assertEqual(order.items.count(), 2)
+        self.assertEqual(order.subtotal, Decimal("50.00"))
+        self.assertEqual(order.discount_amount, Decimal("5.00"))
+        self.assertEqual(order.shipping_fee, Decimal("3.50"))
+        self.assertEqual(order.total, Decimal("48.50"))
+        self.variant.refresh_from_db()
+        self.simple_product.refresh_from_db()
+        self.assertEqual(self.variant.stock_quantity, 2)
+        self.assertEqual(self.simple_product.stock_quantity, 7)
+        self.assertEqual(order.customer.user, self.user)
+        self.coupon.refresh_from_db()
+        self.assertEqual(self.coupon.uses, 1)
+
+    def test_customer_can_see_only_their_linked_orders(self):
+        customer = Customer.objects.create(
+            store=self.store, user=self.user, full_name="Buyer",
+            phone="0597654321", address="Gaza",
+        )
+        Order.objects.create(
+            store=self.store, customer=customer, order_number="BUYERORDER01"
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("accounts:orders"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["orders"].values_list("order_number", flat=True)), ["BUYERORDER01"])
+
+    def test_cart_cannot_add_product_from_another_store(self):
+        response = self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.foreign_product.pk, "quantity": 1},
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_invalid_coupon_does_not_create_order_or_reduce_stock(self):
+        self.client.post(
+            reverse("storefront:cart_add", args=[self.store.slug]),
+            {"product_id": self.simple_product.pk, "quantity": 1},
+        )
+        response = self.client.post(
+            reverse("storefront:checkout", args=[self.store.slug]),
+            {
+                "full_name": "Guest Buyer", "phone": "0599999999",
+                "address": "Gaza", "coupon_code": "NOTREAL",
+            },
+        )
+        self.assertRedirects(response, reverse("storefront:checkout", args=[self.store.slug]))
+        self.assertFalse(Order.objects.filter(store=self.store).exists())
+        self.simple_product.refresh_from_db()
+        self.assertEqual(self.simple_product.stock_quantity, 8)
