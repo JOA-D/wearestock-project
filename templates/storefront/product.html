@@ -1,4 +1,17 @@
 {% extends "base.html" %}{% block title %}{{ product.name }} · {{ store.name }}{% endblock %}{% block content %}
-<div class="mb-3"><a class="small text-decoration-none" href="{% url 'storefront:home' store.slug %}">← Back to {{ store.name }}</a></div>
-<div class="row g-4 g-lg-5 align-items-start"><div class="col-lg-6"><div class="row g-3">{% for img in product.images.all %}<div class="col-6"><img class="w-100 rounded-4 shadow-sm" style="object-fit:cover;max-height:420px" src="{{ img.image.url }}" alt="{{ img.alt_text }}"></div>{% empty %}<div class="product-img rounded-4 d-flex align-items-center justify-content-center">Product image</div>{% endfor %}</div></div>
-<div class="col-lg-6"><div class="eyebrow mb-2">{{ store.name }}</div><h1 class="display-6 fw-bold">{{ product.name }}</h1><p class="h3 fw-bold mt-3">{{ product.base_price }} {{ store.currency }}</p><div class="muted my-4">{{ product.description|linebreaks }}</div><div class="card p-4"><h2 class="h5 fw-bold mb-3">Add to your bag</h2><form method="post" action="{% url 'storefront:cart_add' store.slug %}">{% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}">{% if product.variants.all %}<label class="form-label">Choose size or color</label><select required class="form-select mb-3" name="variant_id"><option value="">Select an option</option>{% for v in product.variants.all %}<option value="{{ v.id }}" {% if not v.is_active or v.stock_quantity == 0 %}disabled{% endif %}>{{ v.color }} {{ v.size }} · {{ v.effective_price }} · {{ v.stock_quantity }} available</option>{% endfor %}</select>{% endif %}<label class="form-label">Quantity</label><input class="form-control mb-3" type="number" min="1" max="20" name="quantity" value="1"><button class="btn btn-primary btn-lg w-100">Add to cart</button></form></div><a class="btn btn-link mt-3 px-0" href="{% url 'storefront:cart' store.slug %}">View shopping bag →</a></div></div>{% endblock %}
+<div class="mb-4"><a class="small text-decoration-none fw-semibold" href="{% url 'storefront:home' store.slug %}">← Back to {{ store.name }}</a></div>
+<div class="row g-4 g-xl-5 align-items-start">
+ <div class="col-lg-7"><div class="product-gallery">
+ {% for img in product.images.all %}<div class="product-gallery-item"><img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}" loading="lazy"></div>{% empty %}<div class="product-gallery-empty"><span>WearStock</span><small>Product image</small></div>{% endfor %}
+ </div></div>
+ <div class="col-lg-5"><div class="product-purchase-panel">
+  <div class="eyebrow mb-2">{{ store.name }}</div><h1 class="display-6 fw-bold mb-2">{{ product.name }}</h1>
+  <p class="h3 fw-bold mt-3 mb-4">{{ product.base_price }} {{ store.currency }}</p>
+  {% if product.description %}<div class="muted product-description mb-4">{{ product.description|linebreaks }}</div>{% endif %}
+  <div class="card p-4 p-lg-4"><h2 class="h5 fw-bold mb-3">Add to your bag</h2><form method="post" action="{% url 'storefront:cart_add' store.slug %}">{% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}">
+  {% if product.variants.all %}<label class="form-label" for="variant-choice">Choose size or color</label><select id="variant-choice" required class="form-select mb-3" name="variant_id"><option value="">Select an option</option>{% for v in product.variants.all %}<option value="{{ v.id }}" {% if not v.is_active or v.stock_quantity == 0 %}disabled{% endif %}>{{ v.color }} {{ v.size }} · {{ v.effective_price }} · {{ v.stock_quantity }} available</option>{% endfor %}</select>{% endif %}
+  <label class="form-label" for="product-quantity">Quantity</label><input id="product-quantity" class="form-control mb-3" type="number" min="1" max="20" name="quantity" value="1">
+  <button class="btn btn-primary btn-lg w-100">Add to cart</button></form></div>
+  <a class="btn btn-link mt-3 px-0" href="{% url 'storefront:cart' store.slug %}">View shopping bag →</a>
+ </div></div>
+</div>{% endblock %}
